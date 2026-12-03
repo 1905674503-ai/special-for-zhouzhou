@@ -23,3 +23,16 @@ bgm.volume=0.35;
 function updateMusic(){const playing=!bgm.paused;musicToggle.setAttribute('aria-pressed',String(playing));musicToggle.setAttribute('aria-label',(playing?'暂停':'播放')+'背景音乐：特别的人');musicToggle.textContent=playing?'Ⅱ 暂停音乐 · 特别的人':'♫ 开启音乐 · 特别的人';}
 musicToggle.addEventListener('click',async()=>{musicStatus.textContent='';if(!bgm.paused){bgm.pause();return;}try{await bgm.play();}catch{musicStatus.textContent='暂时未能播放，请再点一次试试。';updateMusic();}});
 bgm.addEventListener('play',updateMusic);bgm.addEventListener('pause',updateMusic);bgm.addEventListener('error',()=>{musicStatus.textContent='音乐暂时无法加载，请稍后重试。';updateMusic();});
+
+const wishText=document.querySelector('#wish-text'),wishStatus=document.querySelector('#wish-status');
+try{wishText.value=localStorage.getItem('zhouzhou-wish')||'';}catch{}
+wishText.addEventListener('input',()=>{try{localStorage.setItem('zhouzhou-wish',wishText.value);wishStatus.textContent='心愿已留在这个浏览器里。';}catch{wishStatus.textContent='当前浏览器无法保存草稿，可以收藏为图片。';}});
+document.querySelector('#save-wish').addEventListener('click',()=>{
+ const c=document.createElement('canvas');c.width=1000;c.height=1350;const ctx=c.getContext('2d');ctx.fillStyle='#fffcf7';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#d7c5ae';ctx.strokeRect(35,35,930,1280);ctx.strokeRect(45,45,910,1260);ctx.fillStyle='#7d8073';ctx.font='20px Georgia';ctx.fillText('OUR LITTLE WISH CARD',85,120);ctx.fillStyle='#8c453b';ctx.font='42px SimSun,serif';ctx.fillText('周周和乖乖的心愿卡',85,205);
+ function lines(text,y,size,color){ctx.font=size+'px Microsoft YaHei,sans-serif';ctx.fillStyle=color;for(const paragraph of text.split('\n')){let line='';for(const ch of paragraph){if(ctx.measureText(line+ch).width>830){ctx.fillText(line,85,y);y+=size*1.75;line='';}line+=ch;}ctx.fillText(line,85,y);y+=size*1.75;}return y;}
+ let y=lines('我的心愿：和你一起承担困难，面对问题，把在乎变成每一天的行动。',300,27,'#7d8073');y+=65;ctx.font='28px SimSun,serif';ctx.fillStyle='#8c453b';ctx.fillText('也想听听，你心里的愿望',85,y);y+=60;
+ const content=wishText.value.trim()||'留一点空白，给我们一起写下的以后。';
+ const expanded=[];ctx.font='27px Microsoft YaHei,sans-serif';for(const paragraph of content.split('\n')){let line='';for(const ch of paragraph){if(ctx.measureText(line+ch).width>830){expanded.push(line);line='';}line+=ch;}expanded.push(line);}
+ const size=Math.min(27,610/Math.max(expanded.length,1)/1.75);lines(content,y,size,'#3d433b');ctx.font='25px KaiTi,serif';ctx.fillStyle='#8c453b';ctx.fillText('写给以后，也写给我们。',85,1190);ctx.fillText('你的乖乖',765,1240);
+ c.toBlob(blob=>{if(!blob){wishStatus.textContent='图片暂未生成，请重试。';return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='周周和乖乖的心愿卡.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);wishStatus.textContent='心愿卡已生成，可以把它交给彼此。';},'image/png');
+});
