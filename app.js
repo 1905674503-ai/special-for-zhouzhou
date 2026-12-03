@@ -21,7 +21,7 @@ document.querySelectorAll('[data-answer]').forEach(b=>b.addEventListener('click'
 const bgm=document.querySelector('#bgm'),musicToggle=document.querySelector('#music-toggle'),musicStatus=document.querySelector('#music-status');
 bgm.volume=0.35;
 function updateMusic(){const playing=!bgm.paused;musicToggle.setAttribute('aria-pressed',String(playing));musicToggle.setAttribute('aria-label',(playing?'暂停':'播放')+'背景音乐：特别的人');musicToggle.textContent=playing?'Ⅱ 暂停音乐 · 特别的人':'♫ 开启音乐 · 特别的人';}
-musicToggle.addEventListener('click',async()=>{musicStatus.textContent='';if(!bgm.paused){bgm.pause();return;}try{await bgm.play();}catch{musicStatus.textContent='暂时未能播放，请再点一次试试。';updateMusic();}});
+musicToggle.addEventListener('click',async()=>{stopAutoMusic();musicStatus.textContent='';if(!bgm.paused){bgm.pause();return;}try{await bgm.play();}catch{musicStatus.textContent='暂时未能播放，请再点一次试试。';updateMusic();}});
 bgm.addEventListener('play',updateMusic);bgm.addEventListener('pause',updateMusic);bgm.addEventListener('error',()=>{musicStatus.textContent='音乐暂时无法加载，请稍后重试。';updateMusic();});
 
 const wishText=document.querySelector('#wish-text'),wishStatus=document.querySelector('#wish-status');
@@ -36,3 +36,10 @@ document.querySelector('#save-wish').addEventListener('click',()=>{
  const size=Math.min(27,610/Math.max(expanded.length,1)/1.75);lines(content,y,size,'#3d433b');ctx.font='25px KaiTi,serif';ctx.fillStyle='#8c453b';ctx.fillText('写给以后，也写给我们。',85,1190);ctx.fillText('你的乖乖',765,1240);
  c.toBlob(blob=>{if(!blob){wishStatus.textContent='图片暂未生成，请重试。';return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='周周和乖乖的心愿卡.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);wishStatus.textContent='心愿卡已生成，可以把它交给彼此。';},'image/png');
 });
+
+let autoMusicPending=true;
+function stopAutoMusic(){autoMusicPending=false;document.removeEventListener('click',startMusicOnGesture,true);document.removeEventListener('touchend',startMusicOnGesture,true);document.removeEventListener('keydown',startMusicOnGesture,true);}
+function startMusicOnGesture(event){if(!autoMusicPending||event.target.closest?.('#music-toggle'))return;bgm.play().then(()=>{musicStatus.textContent='';stopAutoMusic();}).catch(()=>{});}
+document.addEventListener('click',startMusicOnGesture,true);document.addEventListener('touchend',startMusicOnGesture,{capture:true,passive:true});document.addEventListener('keydown',startMusicOnGesture,true);
+bgm.addEventListener('play',stopAutoMusic,{once:true});
+bgm.play().then(()=>{musicStatus.textContent='';stopAutoMusic();}).catch(()=>{if(autoMusicPending&&bgm.paused)musicToggle.textContent='♫ 轻触页面，听特别的人';});
