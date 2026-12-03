@@ -28,12 +28,12 @@ const wishText=document.querySelector('#wish-text'),wishStatus=document.querySel
 try{wishText.value=localStorage.getItem('zhouzhou-wish')||'';}catch{}
 wishText.addEventListener('input',()=>{try{localStorage.setItem('zhouzhou-wish',wishText.value);wishStatus.textContent='心愿已留在这个浏览器里。';}catch{wishStatus.textContent='当前浏览器无法保存草稿，可以收藏为图片。';}});
 document.querySelector('#save-wish').addEventListener('click',()=>{
- const c=document.createElement('canvas');c.width=1000;c.height=1350;const ctx=c.getContext('2d');ctx.fillStyle='#fffcf7';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#d7c5ae';ctx.strokeRect(35,35,930,1280);ctx.strokeRect(45,45,910,1260);ctx.fillStyle='#7d8073';ctx.font='20px Georgia';ctx.fillText('OUR LITTLE WISH CARD',85,120);ctx.fillStyle='#8c453b';ctx.font='42px SimSun,serif';ctx.fillText('周周和乖乖的心愿卡',85,205);
+ const c=document.createElement('canvas');c.width=1000;c.height=1350;const ctx=c.getContext('2d');ctx.fillStyle='#f7f9fd';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#cbd5e5';ctx.strokeRect(35,35,930,1280);ctx.strokeRect(45,45,910,1260);ctx.fillStyle='#68758b';ctx.font='20px Georgia';ctx.fillText('OUR LITTLE WISH CARD',85,120);ctx.fillStyle='#667e9e';ctx.font='42px SimSun,serif';ctx.fillText('周周和乖乖的心愿卡',85,205);
  function lines(text,y,size,color){ctx.font=size+'px Microsoft YaHei,sans-serif';ctx.fillStyle=color;for(const paragraph of text.split('\n')){let line='';for(const ch of paragraph){if(ctx.measureText(line+ch).width>830){ctx.fillText(line,85,y);y+=size*1.75;line='';}line+=ch;}ctx.fillText(line,85,y);y+=size*1.75;}return y;}
- let y=lines('我的心愿：和你一起承担困难，面对问题。\n把在乎变成每一天的行动。',300,27,'#7d8073');y+=65;ctx.font='28px SimSun,serif';ctx.fillStyle='#8c453b';ctx.fillText('也想听听，你心里的愿望',85,y);y+=60;
+ let y=lines('我的心愿：和你一起承担困难，面对问题。\n把在乎变成每一天的行动。',300,27,'#68758b');y+=65;ctx.font='28px SimSun,serif';ctx.fillStyle='#667e9e';ctx.fillText('也想听听，你心里的愿望',85,y);y+=60;
  const content=wishText.value.trim()||'留一点空白，给我们一起写下的以后。';
  const expanded=[];ctx.font='27px Microsoft YaHei,sans-serif';for(const paragraph of content.split('\n')){let line='';for(const ch of paragraph){if(ctx.measureText(line+ch).width>830){expanded.push(line);line='';}line+=ch;}expanded.push(line);}
- const size=Math.min(27,610/Math.max(expanded.length,1)/1.75);lines(content,y,size,'#3d433b');ctx.font='25px KaiTi,serif';ctx.fillStyle='#8c453b';ctx.fillText('写给以后，也写给我们。',85,1190);ctx.fillText('你的乖乖',765,1240);
+ const size=Math.min(27,610/Math.max(expanded.length,1)/1.75);lines(content,y,size,'#303b50');ctx.font='25px KaiTi,serif';ctx.fillStyle='#667e9e';ctx.fillText('写给以后，也写给我们。',85,1190);ctx.fillText('你的乖乖',765,1240);
  c.toBlob(blob=>{if(!blob){wishStatus.textContent='图片暂未生成，请重试。';return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='周周和乖乖的心愿卡.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);wishStatus.textContent='心愿卡已生成，可以把它交给彼此。';},'image/png');
 });
 
@@ -43,3 +43,21 @@ function startMusicOnGesture(event){if(!autoMusicPending||event.target.closest?.
 document.addEventListener('click',startMusicOnGesture,true);document.addEventListener('touchend',startMusicOnGesture,{capture:true,passive:true});document.addEventListener('keydown',startMusicOnGesture,true);
 bgm.addEventListener('play',stopAutoMusic,{once:true});
 bgm.play().then(()=>{musicStatus.textContent='';stopAutoMusic();}).catch(()=>{if(autoMusicPending&&bgm.paused)musicToggle.textContent='♫ 轻触页面，听特别的人';});
+
+// Spatial photo carousel: CSS 3D, gesture rotation, accessible controls.
+const orbitScene=document.querySelector('.orbit-scene'),orbitRing=document.querySelector('#orbit-ring'),orbitToggle=document.querySelector('#orbit-toggle');
+const orbitIds=[7,9,33,35,31,14,21,30];let orbitAngle=0,orbitRunning=!matchMedia('(prefers-reduced-motion: reduce)').matches,orbitVisible=true,orbitDragging=false,orbitLast=0,orbitDownX=0,orbitMoved=false,orbitPointer=null;
+function paintOrbit(){orbitRing.style.transform='rotateX(-9deg) rotateY('+orbitAngle+'deg)';}
+function syncOrbit(){orbitToggle.textContent=orbitRunning?'暂停旋转':'开始旋转';orbitToggle.setAttribute('aria-pressed',String(orbitRunning));}
+orbitIds.forEach((id,i)=>{const m=memories.find(m=>m.id===id),card=document.createElement('button');card.className='orbit-card';card.style.setProperty('--angle',(i*45)+'deg');card.setAttribute('aria-label','放大照片：'+m.title);const img=document.createElement('img');img.src='assets/'+id+'.jpg';img.alt=m.title;img.draggable=false;const caption=document.createElement('span');caption.textContent=m.title;card.append(img,caption);card.addEventListener('click',e=>{if(orbitMoved){e.preventDefault();return;}openPhoto(memories.indexOf(m));});orbitRing.append(card);});
+function orbitStep(time){const dt=Math.min(time-orbitLast,50);orbitLast=time;if(orbitRunning&&orbitVisible&&!orbitDragging&&!document.hidden&&!dialog.open&&!orbitScene.contains(document.activeElement)){orbitAngle+=dt*0.0045;paintOrbit();}requestAnimationFrame(orbitStep);}paintOrbit();syncOrbit();requestAnimationFrame(orbitStep);
+new IntersectionObserver(entries=>{orbitVisible=entries[0].isIntersecting;},{threshold:0.05}).observe(orbitScene);
+orbitToggle.addEventListener('click',()=>{orbitRunning=!orbitRunning;syncOrbit();});
+function turnOrbit(delta){orbitRunning=false;orbitAngle+=delta;paintOrbit();syncOrbit();}
+document.querySelector('#orbit-prev').addEventListener('click',()=>turnOrbit(45));document.querySelector('#orbit-next').addEventListener('click',()=>turnOrbit(-45));
+orbitScene.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turnOrbit(e.key==='ArrowLeft'?45:-45);}});
+orbitScene.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;orbitPointer=e.pointerId;orbitDownX=e.clientX;orbitMoved=false;orbitDragging=true;orbitScene.classList.add('dragging');});
+orbitScene.addEventListener('pointermove',e=>{if(!orbitDragging||e.pointerId!==orbitPointer)return;const delta=e.clientX-orbitDownX;if(!orbitMoved&&Math.abs(delta)<6)return;orbitMoved=true;orbitAngle+=delta*0.28;orbitDownX=e.clientX;paintOrbit();});
+function releaseOrbit(){orbitDragging=false;orbitPointer=null;orbitScene.classList.remove('dragging');}
+window.addEventListener('pointerup',releaseOrbit);window.addEventListener('pointercancel',releaseOrbit);window.addEventListener('blur',releaseOrbit);
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches){orbitRunning=false;syncOrbit();}});
